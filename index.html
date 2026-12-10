@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa Wishlist — Cozy Christmas Exchange</title>
+
+  <!-- Google Fonts: Fredoka (cute rounded display) & Plus Jakarta Sans (clean body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'system-ui', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            snowCream: '#FFF8F4',
+            blushPink: '#FFE8EE',
+            mintFrost: '#E6F6F0',
+            butterGold: '#FFF2CC',
+            cranberry: '#D94E64',
+            cranberryDark: '#B8384E',
+            evergreen: '#246A53',
+            evergreenDark: '#194E3D',
+            cocoa: '#33262B',
+            cocoaMuted: '#735E66',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base pastel-Christmas background canvas */
+    body {
+      background-color: #FFF8F4;
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(255, 182, 198, 0.36) 0%, transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(168, 224, 203, 0.38) 0%, transparent 36%),
+        radial-gradient(circle at 50% 48%, rgba(255, 232, 163, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 18% 88%, rgba(186, 225, 255, 0.32) 0%, transparent 38%),
+        radial-gradient(circle at 84% 86%, rgba(255, 196, 212, 0.32) 0%, transparent 38%);
+      color: #33262B;
+      overflow-x: hidden;
+    }
+
+    /* Background layer behind all cards */
+    .christmas-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Warm twinkling fairy lights & bokeh glow across the top */
+    .fairy-lights-bar {
+      position: fixed;
+      top: 0;
+      left: -4%;
+      right: -4%;
+      z-index: 1;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 12px;
+      filter: drop-shadow(0 6px 14px rgba(255, 204, 102, 0.35));
+    }
+
+    .fairy-wire {
+      position: fixed;
+      top: -6px;
+      left: -5%;
+      right: -5%;
+      height: 22px;
+      border-bottom: 2px solid rgba(115, 94, 102, 0.22);
+      border-radius: 50%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .bulb {
+      width: 11px;
+      height: 16px;
+      border-radius: 50% 50% 45% 45%;
+      margin-top: 8px;
+      animation: twinkleBulb var(--twinkle-dur, 2.8s) ease-in-out infinite var(--twinkle-delay, 0s);
+    }
+
+    .bulb:nth-child(4n+1) {
+      background: #FF6B81;
+      box-shadow: 0 0 12px rgba(255, 107, 129, 0.85), 0 0 22px rgba(255, 107, 129, 0.45);
+    }
+
+    .bulb:nth-child(4n+2) {
+      background: #FFD166;
+      box-shadow: 0 0 12px rgba(255, 209, 102, 0.9), 0 0 24px rgba(255, 209, 102, 0.5);
+    }
+
+    .bulb:nth-child(4n+3) {
+      background: #4ECDC4;
+      box-shadow: 0 0 12px rgba(78, 205, 196, 0.85), 0 0 22px rgba(78, 205, 196, 0.45);
+    }
+
+    .bulb:nth-child(4n) {
+      background: #FFA8A8;
+      box-shadow: 0 0 12px rgba(255, 168, 168, 0.85), 0 0 22px rgba(255, 168, 168, 0.45);
+    }
+
+    @keyframes twinkleBulb {
+      0%, 100% {
+        opacity: 0.45;
+        transform: translateY(0px) scale(0.92);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(2px) scale(1.08);
+      }
+    }
+
+    /* Soft falling snowflakes */
+    .snowflake {
+      position: fixed;
+      top: -10vh;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 1px 6px rgba(145, 178, 205, 0.55);
+      user-select: none;
+      pointer-events: none;
+      z-index: 1;
+      animation: fallSnow linear infinite;
+    }
+
+    @keyframes fallSnow {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+      }
+      50% {
+        transform: translate3d(var(--sway, 18px), 50vh, 0) rotate(180deg);
+      }
+      100% {
+        transform: translate3d(calc(var(--sway, 18px) * -0.5), 110vh, 0) rotate(360deg);
+      }
+    }
+
+    /* Subtle festive corner accents behind cards */
+    .festive-accent {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.16;
+      filter: saturate(0.85);
+      user-select: none;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px) rotate(var(--base-rot, 0deg)); }
+      50% { transform: translateY(-7px) rotate(calc(var(--base-rot, 0deg) + 4deg)); }
+    }
+
+    .animate-bob {
+      animation: gentleBob 5.5s ease-in-out infinite;
+    }
+
+    @keyframes softPop {
+      0% { opacity: 0; transform: translateY(6px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .animate-pop {
+      animation: softPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .bulb, .snowflake, .animate-bob, .animate-pop {
+        animation: none !important;
+      }
+      .snowflake {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cranberry/20 selection:text-cranberryDark">
+  <!-- Background Christmas Layer: Soft Bokeh Glow + Subtle Festive Accents + Falling Snowflakes -->
+  <div class="christmas-bg-layer" aria-hidden="true">
+    <!-- Top warm bokeh glow -->
+    <div class="h-44 w-full bg-gradient-to-b from-butterGold/45 via-blushPink/25 to-transparent"></div>
+
+    <!-- Subtle Christmas tree, candy cane & holly accents kept softly behind cards -->
+    <div class="festive-accent animate-bob bottom-6 left-3 text-6xl sm:left-8 sm:text-8xl" style="--base-rot: -8deg;">🎄</div>
+    <div class="festive-accent animate-bob right-3 bottom-10 text-5xl sm:right-8 sm:text-7xl" style="--base-rot: 10deg; animation-delay: 1.5s;">🍬</div>
+    <div class="festive-accent animate-bob top-24 left-2 text-4xl sm:left-6 sm:text-6xl" style="--base-rot: -12deg; animation-delay: 0.8s;">🌿</div>
+    <div class="festive-accent animate-bob top-28 right-2 text-4xl sm:right-6 sm:text-6xl" style="--base-rot: 12deg; animation-delay: 2.1s;">🎀</div>
+  </div>
+
+  <!-- Twinkling Fairy Lights Across Top -->
+  <div class="fairy-wire" aria-hidden="true"></div>
+  <div id="fairyLightsBar" class="fairy-lights-bar" aria-hidden="true"></div>
+
+  <!-- Snowflakes Container -->
+  <div id="snowflakesContainer" aria-hidden="true"></div>
+
+  <!-- Foreground App Content -->
+  <div class="relative z-10 mx-auto max-w-2xl px-4 pt-9 pb-14 sm:px-6 sm:pt-11">
+    <!-- Festive Header Card -->
+    <header class="rounded-[2rem] border-2 border-white/90 bg-white/90 p-6 text-center shadow-[0_16px_40px_-14px_rgba(184,56,78,0.16)] backdrop-blur-md sm:p-8">
+      <div class="inline-flex items-center gap-2 rounded-full bg-blushPink px-4 py-1.5 text-xs font-bold tracking-wide text-cranberryDark shadow-xs">
+        <span>❄️</span>
+        <span>COZY WHATSAPP SECRET SANTA</span>
+        <span>🎁</span>
+      </div>
+
+      <h1 class="font-display mt-3 text-3xl font-bold tracking-tight text-cocoa sm:text-4xl">
+        Secret Santa Wishlist
+      </h1>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-cocoaMuted sm:text-base">
+        Pick your name, add up to 5 cute gift ideas, and see everyone’s live wishlist across all devices!
+      </p>
+
+      <!-- Budget & Deadline Badges -->
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <div class="inline-flex items-center gap-2 rounded-2xl border border-evergreen/20 bg-mintFrost px-4 py-2.5 text-xs font-bold text-evergreenDark shadow-xs sm:text-sm">
+          <span aria-hidden="true">🎄</span>
+          <span>Minimum budget: Rs. 4,000</span>
+        </div>
+
+        <div class="inline-flex items-center gap-2 rounded-2xl border border-cranberry/20 bg-blushPink px-4 py-2.5 text-xs font-bold text-cranberryDark shadow-xs sm:text-sm">
+          <span aria-hidden="true">🗓️</span>
+          <span>Deadline: Dec 11th 2026</span>
+        </div>
+      </div>
+
+      <!-- Live Sync Indicator -->
+      <div class="mt-4 inline-flex items-center gap-2 rounded-full border border-[#EAD8DE] bg-snowCream px-3.5 py-1 text-[11px] font-semibold text-cocoaMuted">
+        <span id="syncDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+        <span id="syncStatusText">Connecting live wishlist sync...</span>
+      </div>
+
+      <!-- Setup / Storage Mode Banner (shown when Firebase placeholders are not configured) -->
+      <div id="storageModeBanner" class="mt-3.5 hidden rounded-2xl border border-amber-300/80 bg-butterGold/75 px-4 py-3 text-left text-xs leading-relaxed text-cocoa">
+        <p class="font-bold">💡 Sharing Wishlists Across Devices (GitHub Pages / Static Hosting)</p>
+        <p class="mt-1">
+          Running in <strong>Local + Shareable Link mode</strong> because Firebase config is not set. Saving updates this browser and updates the URL hash (<code class="rounded bg-white/80 px-1 py-0.5">#wishes=...</code>) — copy the updated page URL or use <strong>Copy for WhatsApp</strong> to share wishlists with others, or add your Firebase config for automatic cloud sync.
+        </p>
+      </div>
+    </header>
+
+    <!-- Focused Wishlist Form Card -->
+    <section aria-labelledby="wishlistFormTitle" class="mt-6 rounded-[2rem] border-2 border-white/90 bg-white/92 p-6 shadow-[0_16px_40px_-14px_rgba(36,106,83,0.14)] backdrop-blur-md sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blushPink pb-4">
+        <div>
+          <h2 id="wishlistFormTitle" class="font-display text-xl font-bold text-cocoa sm:text-2xl">
+            Add or Edit Your Wishlist
+          </h2>
+          <p class="mt-0.5 text-xs text-cocoaMuted sm:text-sm">
+            Select your name to fill out up to 5 wish items.
+          </p>
+        </div>
+        <span id="submittedCountBadge" class="rounded-full bg-butterGold px-3.5 py-1.5 text-xs font-bold text-cocoa shadow-xs">
+          0 / 37 ready
+        </span>
+      </div>
+
+      <!-- Inline Feedback Message Box -->
+      <div id="statusMessage" role="alert" aria-live="polite" class="mt-4 hidden rounded-2xl border px-4 py-3 text-sm font-semibold transition-all"></div>
+
+      <form id="wishlistForm" class="mt-5 space-y-5" novalidate>
+        <!-- 1) Participant Name Selector -->
+        <div>
+          <label for="participantSelect" class="block font-display text-sm font-semibold text-cocoa sm:text-base">
+            1. Select Your Name <span class="text-cranberry">*</span>
+          </label>
+          <div class="relative mt-2">
+            <select
+              id="participantSelect"
+              name="participant"
+              required
+              class="w-full cursor-pointer appearance-none rounded-2xl border-2 border-[#F2D8E0] bg-snowCream px-4 py-3 pr-11 text-sm font-semibold text-cocoa transition focus:border-cranberry focus:bg-white focus:ring-4 focus:ring-cranberry/15 focus:outline-none sm:text-base"
+            >
+              <option value="">-- Choose your name --</option>
+            </select>
+            <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-cocoaMuted" aria-hidden="true">
+              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          </div>
+          <p id="editingNotice" class="mt-1.5 hidden text-xs font-semibold text-evergreen">
+            ✨ Loaded saved wishlist — update anything and tap Save Wishlist!
+          </p>
+        </div>
+
+        <!-- 2) Up to 5 Wishlist Items -->
+        <div class="rounded-3xl border border-[#F5E0E6] bg-snowCream/85 p-4 sm:p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <span class="font-display text-sm font-semibold text-cocoa sm:text-base">
+              2. Wishlist Items (Up to 5) <span class="text-cranberry">*</span>
+            </span>
+            <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-cocoaMuted shadow-2xs">
+              At least 1 item
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cranberry text-xs font-bold text-white shadow-2xs">1</span>
+              <input
+                id="wish1"
+                type="text"
+                maxlength="120"
+                placeholder="Wishlist item #1 (e.g., Cozy hoodie or perfume)"
+                class="w-full rounded-xl border border-[#EAD3DA] bg-white px-3.5 py-2.5 text-sm text-cocoa placeholder:text-[#A69098] focus:border-cranberry focus:ring-4 focus:ring-cranberry/15 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blushPink text-xs font-bold text-cranberryDark">2</span>
+              <input
+                id="wish2"
+                type="text"
+                maxlength="120"
+                placeholder="Wishlist item #2 (optional)"
+                class="w-full rounded-xl border border-[#EAD3DA] bg-white px-3.5 py-2.5 text-sm text-cocoa placeholder:text-[#A69098] focus:border-cranberry focus:ring-4 focus:ring-cranberry/15 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blushPink text-xs font-bold text-cranberryDark">3</span>
+              <input
+                id="wish3"
+                type="text"
+                maxlength="120"
+                placeholder="Wishlist item #3 (optional)"
+                class="w-full rounded-xl border border-[#EAD3DA] bg-white px-3.5 py-2.5 text-sm text-cocoa placeholder:text-[#A69098] focus:border-cranberry focus:ring-4 focus:ring-cranberry/15 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blushPink text-xs font-bold text-cranberryDark">4</span>
+              <input
+                id="wish4"
+                type="text"
+                maxlength="120"
+                placeholder="Wishlist item #4 (optional)"
+                class="w-full rounded-xl border border-[#EAD3DA] bg-white px-3.5 py-2.5 text-sm text-cocoa placeholder:text-[#A69098] focus:border-cranberry focus:ring-4 focus:ring-cranberry/15 focus:outline-none"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blushPink text-xs font-bold text-cranberryDark">5</span>
+              <input
+                id="wish5"
+                type="text"
+                maxlength="120"
+                placeholder="Wishlist item #5 (optional)"
+                class="w-full rounded-xl border border-[#EAD3DA] bg-white px-3.5 py-2.5 text-sm text-cocoa placeholder:text-[#A69098] focus:border-cranberry focus:ring-4 focus:ring-cranberry/15 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3) One Shared 'Color / Size / Note' Field -->
+        <div>
+          <label for="colorSizeNote" class="block font-display text-sm font-semibold text-cocoa sm:text-base">
+            3. Color / Size / Note <span class="text-xs font-sans font-medium text-cocoaMuted">(optional)</span>
+          </label>
+          <input
+            id="colorSizeNote"
+            type="text"
+            maxlength="200"
+            placeholder="e.g., Pastel pink or sage green, Size M, no spicy snacks"
+            class="mt-2 w-full rounded-2xl border-2 border-[#DFEFE8] bg-mintFrost/45 px-4 py-3 text-sm text-cocoa placeholder:text-[#8A9E96] transition focus:border-evergreen focus:bg-white focus:ring-4 focus:ring-evergreen/15 focus:outline-none"
+          />
+        </div>
+
+        <!-- 4) One Shared 'Product Link' Field -->
+        <div>
+          <label for="productLink" class="block font-display text-sm font-semibold text-cocoa sm:text-base">
+            4. Product Link <span class="text-xs font-sans font-medium text-cocoaMuted">(optional)</span>
+          </label>
+          <input
+            id="productLink"
+            type="url"
+            maxlength="300"
+            placeholder="https://example.com/your-gift-item"
+            class="mt-2 w-full rounded-2xl border-2 border-[#F7E8BA] bg-butterGold/40 px-4 py-3 text-sm text-cocoa placeholder:text-[#A39468] transition focus:border-evergreen focus:bg-white focus:ring-4 focus:ring-evergreen/15 focus:outline-none"
+          />
+        </div>
+
+        <!-- Action Buttons: Save Wishlist & Clear My Wishlist -->
+        <div class="flex flex-col gap-3 pt-1 sm:flex-row">
+          <button
+            type="submit"
+            id="saveWishlistBtn"
+            class="flex-1 cursor-pointer rounded-2xl bg-gradient-to-r from-cranberry to-cranberryDark px-6 py-3.5 font-display text-base font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,78,100,0.75)] transition hover:brightness-105 active:scale-[0.99] sm:text-lg"
+          >
+            🎁 Save Wishlist
+          </button>
+
+          <button
+            type="button"
+            id="clearWishlistBtn"
+            class="cursor-pointer rounded-2xl border-2 border-[#E9CED6] bg-white px-5 py-3.5 font-display text-sm font-semibold text-cocoaMuted transition hover:border-cranberry/40 hover:bg-blushPink/50 hover:text-cranberryDark active:scale-[0.99] sm:text-base"
+          >
+            🗑️ Clear My Wishlist
+          </button>
+        </div>
+
+        <!-- Inline Confirmation Prompt for Clearing a Wishlist (no browser confirm()) -->
+        <div id="clearConfirmBox" class="hidden rounded-2xl border border-cranberry/30 bg-blushPink/75 p-4 text-sm text-cocoa">
+          <p id="clearConfirmText" class="font-semibold">
+            Clear this saved wishlist?
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              id="confirmClearBtn"
+              class="cursor-pointer rounded-xl bg-cranberry px-4 py-2 text-xs font-bold text-white transition hover:bg-cranberryDark"
+            >
+              Yes, Clear It
+            </button>
+            <button
+              type="button"
+              id="cancelClearBtn"
+              class="cursor-pointer rounded-xl border border-[#DFC4CC] bg-white px-4 py-2 text-xs font-bold text-cocoa transition hover:bg-snowCream"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Live Everyone's Wishlists Directory -->
+    <section aria-labelledby="directoryHeading" class="mt-7 rounded-[2rem] border-2 border-white/90 bg-white/92 p-6 shadow-[0_16px_40px_-14px_rgba(51,38,43,0.14)] backdrop-blur-md sm:p-8">
+      <div class="flex flex-col justify-between gap-3 border-b border-blushPink pb-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 id="directoryHeading" class="font-display text-xl font-bold text-cocoa sm:text-2xl">
+            Live Wishlists Directory
+          </h2>
+          <p class="mt-0.5 text-xs text-cocoaMuted sm:text-sm">
+            Everyone’s saved wishlists appear here — tap any person to view or edit their wishlist.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          id="copyWhatsAppBtn"
+          class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-evergreen/20 bg-mintFrost px-4 py-2.5 text-xs font-bold text-evergreenDark shadow-2xs transition hover:bg-evergreen hover:text-white active:scale-[0.99] sm:text-sm"
+        >
+          <span aria-hidden="true">💬</span>
+          <span>Copy for WhatsApp</span>
+        </button>
+      </div>
+
+      <!-- Copy Confirmation Banner -->
+      <div id="copyBanner" role="status" aria-live="polite" class="mt-4 hidden rounded-2xl border border-evergreen/25 bg-mintFrost px-4 py-2.5 text-xs font-bold text-evergreenDark sm:text-sm"></div>
+
+      <!-- Directory Cards List -->
+      <div id="directoryGrid" class="mt-5 space-y-3.5"></div>
+    </section>
+  </div>
+
+  <!-- Firebase Firestore Real-Time Sync & App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // EVENT CONFIGURATION & PARTICIPANTS (Exact 37 names in alphabetical order)
+    // =========================================================================
+    const EVENT_DETAILS = {
+      minBudget: "Rs. 4,000",
+      deadline: "Dec 11th 2026",
+      participants: [
+        "Abhisheka",
+        "Ashani",
+        "Avishka",
+        "Chandima",
+        "Dahami",
+        "Daniel",
+        "Danelle",
+        "Darshi",
+        "Dasuni",
+        "Dharani",
+        "Dinushi",
+        "Evni",
+        "Gayathri",
+        "Gayan",
+        "Harsha",
+        "Irushi",
+        "Kaushi",
+        "Kushanthi",
+        "Kusal",
+        "Lankika",
+        "Madhushan",
+        "Maheshi",
+        "Manjitha",
+        "Nethali",
+        "Nethmi",
+        "Rajini",
+        "Ramudi",
+        "Rasangi",
+        "Rochelle",
+        "Sadali",
+        "Sahani",
+        "Shalini",
+        "Thimashi",
+        "Tiyasha",
+        "Vimukthi",
+        "Vinura",
+        "Yasith"
+      ]
+    };
+
+    const COLLECTION_NAME = "secret_santa_wishlists";
+    const LOCAL_STORAGE_KEY = "secret_santa_wishlists_v1";
+
+    // State map keyed by participant name
+    let wishlistsData = {};
+    let currentUser = null;
+    let db = null;
+    let isSaving = false;
+    let storageMode = "local"; // "firestore" | "local"
+    let activeAppId = "default-app-id";
+
+    // DOM element references
+    const dom = {
+      fairyLightsBar: document.getElementById("fairyLightsBar"),
+      snowflakesContainer: document.getElementById("snowflakesContainer"),
+      syncDot: document.getElementById("syncDot"),
+      syncStatusText: document.getElementById("syncStatusText"),
+      storageModeBanner: document.getElementById("storageModeBanner"),
+      participantSelect: document.getElementById("participantSelect"),
+      editingNotice: document.getElementById("editingNotice"),
+      submittedCountBadge: document.getElementById("submittedCountBadge"),
+      statusMessage: document.getElementById("statusMessage"),
+      wishlistForm: document.getElementById("wishlistForm"),
+      wishInputs: [
+        document.getElementById("wish1"),
+        document.getElementById("wish2"),
+        document.getElementById("wish3"),
+        document.getElementById("wish4"),
+        document.getElementById("wish5")
+      ],
+      colorSizeNote: document.getElementById("colorSizeNote"),
+      productLink: document.getElementById("productLink"),
+      saveWishlistBtn: document.getElementById("saveWishlistBtn"),
+      clearWishlistBtn: document.getElementById("clearWishlistBtn"),
+      clearConfirmBox: document.getElementById("clearConfirmBox"),
+      clearConfirmText: document.getElementById("clearConfirmText"),
+      confirmClearBtn: document.getElementById("confirmClearBtn"),
+      cancelClearBtn: document.getElementById("cancelClearBtn"),
+      directoryGrid: document.getElementById("directoryGrid"),
+      copyWhatsAppBtn: document.getElementById("copyWhatsAppBtn"),
+      copyBanner: document.getElementById("copyBanner")
+    };
+
+    /**
+     * Generates twinkling fairy light bulbs across the top of the viewport.
+     */
+    function buildFairyLights() {
+      if (!dom.fairyLightsBar) return;
+      dom.fairyLightsBar.innerHTML = "";
+      const bulbCount = 24;
+
+      for (let i = 0; i < bulbCount; i += 1) {
+        const bulb = document.createElement("span");
+        bulb.className = "bulb";
+        const midOffset = Math.sin((i / (bulbCount - 1)) * Math.PI) * 8;
+        bulb.style.marginTop = `${Math.round(6 + midOffset)}px`;
+        bulb.style.setProperty("--twinkle-dur", `${(2.2 + (i % 5) * 0.45).toFixed(2)}s`);
+        bulb.style.setProperty("--twinkle-delay", `${((i % 7) * 0.28).toFixed(2)}s`);
+        dom.fairyLightsBar.appendChild(bulb);
+      }
+    }
+
+    /**
+     * Generates soft falling snowflakes in the background layer.
+     */
+    function buildSnowflakes() {
+      if (!dom.snowflakesContainer) return;
+      dom.snowflakesContainer.innerHTML = "";
+      const flakeCount = 28;
+      const glyphs = ["❄", "❅", "✦"];
+
+      for (let i = 0; i < flakeCount; i += 1) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        flake.textContent = glyphs[i % glyphs.length];
+
+        const leftPercent = ((i * 3.7 + (i % 3) * 5) % 98) + 1;
+        const duration = 11 + (i % 8) * 2.2;
+        const delay = -((i * 1.7) % duration);
+        const sizePx = 12 + (i % 4) * 4;
+        const swayPx = (i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 6);
+
+        flake.style.left = `${leftPercent}%`;
+        flake.style.fontSize = `${sizePx}px`;
+        flake.style.opacity = `${(0.55 + (i % 4) * 0.12).toFixed(2)}`;
+        flake.style.animationDuration = `${duration}s`;
+        flake.style.animationDelay = `${delay.toFixed(2)}s`;
+        flake.style.setProperty("--sway", `${swayPx}px`);
+
+        dom.snowflakesContainer.appendChild(flake);
+      }
+    }
+
+    /**
+     * Updates the live sync badge state.
+     */
+    function setSyncState(state, label) {
+      dom.syncStatusText.textContent = label;
+      if (state === "live") {
+        dom.syncDot.className = "h-2 w-2 rounded-full bg-evergreen";
+      } else if (state === "error") {
+        dom.syncDot.className = "h-2 w-2 rounded-full bg-cranberry";
+      } else {
+        dom.syncDot.className = "h-2 w-2 rounded-full bg-amber-400";
+      }
+    }
+
+    /**
+     * Displays a friendly inline banner message ('error' | 'success' | 'info').
+     */
+    function showStatus(text, variant = "info") {
+      const palette = {
+        error: "border-cranberry/35 bg-blushPink text-cranberryDark",
+        success: "border-evergreen/30 bg-mintFrost text-evergreenDark",
+        info: "border-amber-300 bg-butterGold text-cocoa"
+      };
+      dom.statusMessage.className = `mt-4 rounded-2xl border px-4 py-3 text-sm font-semibold transition-all ${palette[variant] || palette.info}`;
+      dom.statusMessage.textContent = text;
+      dom.statusMessage.classList.remove("hidden");
+    }
+
+    function hideStatus() {
+      dom.statusMessage.classList.add("hidden");
+      dom.statusMessage.textContent = "";
+    }
+
+    function hideClearPrompt() {
+      dom.clearConfirmBox.classList.add("hidden");
+    }
+
+    /**
+     * Normalizes raw wishlist records into a clean map keyed by participant name.
+     */
+    function sanitizeWishlistsMap(rawMap) {
+      const cleaned = {};
+      if (!rawMap || typeof rawMap !== "object") return cleaned;
+      const knownNames = new Set(EVENT_DETAILS.participants);
+
+      Object.entries(rawMap).forEach(([key, raw]) => {
+        if (!raw || typeof raw !== "object") return;
+        const resolvedName =
+          typeof raw.participantName === "string" && knownNames.has(raw.participantName)
+            ? raw.participantName
+            : knownNames.has(key)
+              ? key
+              : EVENT_DETAILS.participants.find((p) => getParticipantDocId(p) === key);
+
+        if (!resolvedName) return;
+
+        const items = Array.isArray(raw.items)
+          ? raw.items.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5)
+          : [];
+
+        if (items.length > 0 || (typeof raw.note === "string" && raw.note.trim()) || (typeof raw.link === "string" && raw.link.trim())) {
+          cleaned[resolvedName] = {
+            items,
+            note: typeof raw.note === "string" ? raw.note.trim() : "",
+            link: typeof raw.link === "string" ? raw.link.trim() : "",
+            updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : ""
+          };
+        }
+      });
+
+      return cleaned;
+    }
+
+    /**
+     * Reads saved wishlists from localStorage safely.
+     */
+    function readLocalStorageWishlists() {
+      try {
+        const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return {};
+        return sanitizeWishlistsMap(JSON.parse(raw));
+      } catch (err) {
+        console.warn("Unable to read localStorage wishlists:", err);
+        return {};
+      }
+    }
+
+    /**
+     * Writes wishlists to localStorage safely.
+     */
+    function writeLocalStorageWishlists(dataMap) {
+      try {
+        window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(dataMap));
+      } catch (err) {
+        console.warn("Unable to write localStorage wishlists:", err);
+      }
+    }
+
+    /**
+     * Encodes wishlists into URL hash (#wishes=...) so opening a shared link shows added wishlists.
+     */
+    function encodeWishlistsToHash(dataMap) {
+      try {
+        const compact = {};
+        EVENT_DETAILS.participants.forEach((name) => {
+          const entry = dataMap[name];
+          if (entry && Array.isArray(entry.items) && entry.items.length > 0) {
+            compact[name] = {
+              i: entry.items.slice(0, 5),
+              n: entry.note || "",
+              l: entry.link || ""
+            };
+          }
+        });
+
+        const jsonStr = JSON.stringify(compact);
+        if (!jsonStr || jsonStr === "{}") {
+          if (window.location.hash && window.location.hash.startsWith("#wishes=")) {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+          }
+          return;
+        }
+
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 1) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const base64Url = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        if (base64Url.length < 28000) {
+          history.replaceState(null, "", `${window.location.pathname}${window.location.search}#wishes=${base64Url}`);
+        }
+      } catch (err) {
+        console.warn("Unable to sync wishlists to URL hash:", err);
+      }
+    }
+
+    /**
+     * Decodes wishlists from URL hash (#wishes=...) or query (?wishes=...) if present.
+     */
+    function readWishlistsFromUrl() {
+      try {
+        let encoded = "";
+        if (window.location.hash && window.location.hash.startsWith("#wishes=")) {
+          encoded = window.location.hash.slice("#wishes=".length);
+        } else {
+          const params = new URLSearchParams(window.location.search);
+          encoded = params.get("wishes") || "";
+        }
+        if (!encoded) return {};
+
+        const normalized = encoded.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || typeof parsed !== "object") return {};
+
+        const expanded = {};
+        Object.entries(parsed).forEach(([name, val]) => {
+          if (val && typeof val === "object") {
+            expanded[name] = {
+              participantName: name,
+              items: Array.isArray(val.i) ? val.i : val.items || [],
+              note: typeof val.n === "string" ? val.n : val.note || "",
+              link: typeof val.l === "string" ? val.l : val.link || ""
+            };
+          }
+        });
+        return sanitizeWishlistsMap(expanded);
+      } catch (err) {
+        console.warn("Unable to parse wishlists from URL:", err);
+        return {};
+      }
+    }
+
+    /**
+     * Refreshes UI state from wishlistsData and optionally persists to localStorage + URL hash.
+     */
+    function applyWishlistsState(nextMap, persistLocalAndHash = false) {
+      wishlistsData = sanitizeWishlistsMap(nextMap);
+      if (persistLocalAndHash) {
+        writeLocalStorageWishlists(wishlistsData);
+        encodeWishlistsToHash(wishlistsData);
+      }
+      populateParticipantSelect();
+      renderDirectory();
+
+      const activeName = dom.participantSelect.value.trim();
+      if (activeName && wishlistsData[activeName] && wishlistsData[activeName].items.length > 0) {
+        dom.editingNotice.classList.remove("hidden");
+      } else {
+        dom.editingNotice.classList.add("hidden");
+      }
+    }
+
+    /**
+     * Escapes text before injecting into HTML strings.
+     */
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Handles saving a participant's wishlist (to Firestore or local + URL hash fallback).
+     */
+    async function handleFormSubmit(event) {
+      event.preventDefault();
+      hideStatus();
+      hideClearPrompt();
+
+      if (isSaving) return;
+
+      const selectedName = dom.participantSelect.value.trim();
+      if (!selectedName) {
+        showStatus("Please select your name first.", "error");
+        dom.participantSelect.focus();
+        return;
+      }
+
+      const wishItems = dom.wishInputs
+        .map((input) => input.value.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+
+      if (wishItems.length === 0) {
+        showStatus("Please enter at least 1 wishlist item.", "error");
+        dom.wishInputs[0].focus();
+        return;
+      }
+
+      const linkCheck = normalizeAndValidateLink(dom.productLink.value);
+      if (!linkCheck.valid) {
+        showStatus("Please enter a valid Product Link (for example, https://example.com/item).", "error");
+        dom.productLink.focus();
+        return;
+      }
+
+      const noteText = dom.colorSizeNote.value.trim();
+      if (linkCheck.url) {
+        dom.productLink.value = linkCheck.url;
+      }
+
+      isSaving = true;
+      dom.saveWishlistBtn.disabled = true;
+      dom.saveWishlistBtn.textContent = "⏳ Saving...";
+
+      const record = {
+        participantName: selectedName,
+        items: wishItems,
+        note: noteText,
+        link: linkCheck.url,
+        updatedBy: currentUser ? currentUser.uid : "local-session",
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        if (storageMode === "firestore" && currentUser && db) {
+          const docRef = getParticipantDocRef(activeAppId, selectedName);
+          await setDoc(docRef, record);
+          dom.editingNotice.classList.remove("hidden");
+          showStatus(
+            `Saved ${selectedName}’s wishlist (${wishItems.length} ${wishItems.length === 1 ? "item" : "items"}) — live for everyone!`,
+            "success"
+          );
+        } else {
+          const updated = { ...wishlistsData, [selectedName]: record };
+          applyWishlistsState(updated, true);
+          showStatus(
+            `Saved ${selectedName}’s wishlist (${wishItems.length} ${wishItems.length === 1 ? "item" : "items"}) in this browser & link!`,
+            "success"
+          );
+        }
+      } catch (error) {
+        console.error("Failed to save wishlist:", error);
+        showStatus("Could not save wishlist right now. Please try again.", "error");
+      } finally {
+        isSaving = false;
+        dom.saveWishlistBtn.disabled = false;
+        dom.saveWishlistBtn.textContent = "🎁 Save Wishlist";
+      }
+    }
+
+    /**
+     * Opens the inline confirmation box for clearing the selected participant's wishlist.
+     */
+    function handleClearWishlistClick() {
+      hideStatus();
+      const selectedName = dom.participantSelect.value.trim();
+      if (!selectedName) {
+        showStatus("Please select your name first to clear a wishlist.", "error");
+        dom.participantSelect.focus();
+        return;
+      }
+
+      dom.clearConfirmText.textContent = `Clear ${selectedName}’s wishlist?`;
+      dom.clearConfirmBox.classList.remove("hidden");
+    }
+
+    /**
+     * Deletes the selected participant's wishlist from Firestore or local + URL hash state.
+     */
+    async function handleConfirmClear() {
+      hideClearPrompt();
+      hideStatus();
+
+      const selectedName = dom.participantSelect.value.trim();
+      if (!selectedName) return;
+
+      dom.clearWishlistBtn.disabled = true;
+      dom.confirmClearBtn.disabled = true;
+
+      try {
+        if (storageMode === "firestore" && currentUser && db) {
+          const docRef = getParticipantDocRef(activeAppId, selectedName);
+          await deleteDoc(docRef);
+        } else {
+          const updated = { ...wishlistsData };
+          delete updated[selectedName];
+          applyWishlistsState(updated, true);
+        }
+        loadParticipantIntoForm(selectedName, false);
+        showStatus(`Cleared ${selectedName}’s wishlist.`, "info");
+      } catch (error) {
+        console.error("Failed to clear wishlist:", error);
+        showStatus("Could not clear wishlist right now. Please try again.", "error");
+      } finally {
+        dom.clearWishlistBtn.disabled = false;
+        dom.confirmClearBtn.disabled = false;
+      }
+    }
+
+    /**
+     * Builds a clean plain-text WhatsApp summary of all submitted wishlists.
+     */
+    function buildWhatsAppSummary() {
+      const lines = [
+        `🎄 *Secret Santa Wishlists*`,
+        `💰 Minimum budget: ${EVENT_DETAILS.minBudget}`,
+        `🗓️ Deadline: ${EVENT_DETAILS.deadline}`,
+        ""
+      ];
+
+      let anySubmitted = false;
+
+      EVENT_DETAILS.participants.forEach((name) => {
+        const entry = wishlistsData[name];
+        if (!entry || !Array.isArray(entry.items) || entry.items.length === 0) return;
+
+        anySubmitted = true;
+        lines.push(`🎁 *${name}*`);
+        entry.items.forEach((item, idx) => {
+          lines.push(`  ${idx + 1}. ${item}`);
+        });
+        if (entry.note) {
+          lines.push(`  _Color / Size / Note:_ ${entry.note}`);
+        }
+        if (entry.link) {
+          lines.push(`  🔗 ${entry.link}`);
+        }
+        lines.push("");
+      });
+
+      if (!anySubmitted) {
+        lines.push("No wishlists submitted yet.");
+      }
+
+      return lines.join("\n").trim();
+    }
+
+    /**
+     * Copies the WhatsApp summary to clipboard using document.execCommand for iframe reliability.
+     */
+    function handleCopyForWhatsApp() {
+      const summaryText = buildWhatsAppSummary();
+      const textarea = document.createElement("textarea");
+      textarea.value = summaryText;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      let success = false;
+      try {
+        success = document.execCommand("copy");
+      } catch (error) {
+        console.warn("Clipboard copy failed:", error);
+      }
+
+      document.body.removeChild(textarea);
+
+      dom.copyBanner.textContent = success
+        ? "✅ Copied for WhatsApp! Paste directly into your group chat."
+        : "⚠️ Could not auto-copy here. Please copy manually.";
+      dom.copyBanner.classList.remove("hidden");
+
+      window.setTimeout(() => {
+        dom.copyBanner.classList.add("hidden");
+      }, 3500);
+    }
+
+    /**
+     * Subscribes to real-time updates from Firestore so all devices stay in sync.
+     */
+    function subscribeToWishlists() {
+      if (!currentUser || !db) return;
+
+      const colRef = getWishlistsCollectionRef(activeAppId);
+
+      onSnapshot(
+        colRef,
+        (snapshot) => {
+          const nextData = {};
+          const knownNames = new Set(EVENT_DETAILS.participants);
+
+          snapshot.forEach((docSnap) => {
+            const raw = docSnap.data() || {};
+            const resolvedName =
+              typeof raw.participantName === "string" && knownNames.has(raw.participantName)
+                ? raw.participantName
+                : EVENT_DETAILS.participants.find((p) => getParticipantDocId(p) === docSnap.id);
+
+            if (resolvedName) {
+              const items = Array.isArray(raw.items)
+                ? raw.items.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 5)
+                : [];
+
+              nextData[resolvedName] = {
+                items,
+                note: typeof raw.note === "string" ? raw.note.trim() : "",
+                link: typeof raw.link === "string" ? raw.link.trim() : "",
+                updatedAt: raw.updatedAt || ""
+              };
+            }
+          });
+
+          applyWishlistsState(nextData, false);
+          setSyncState("live", "Live sync active across devices");
+        },
+        (error) => {
+          console.error("Firestore onSnapshot error:", error);
+          setSyncState("error", "Live sync issue — using local & link state");
+          showStatus("Unable to receive live cloud updates right now.", "error");
+        }
+      );
+    }
+
+    /**
+     * Initializes Firebase when configured, or falls back cleanly to localStorage + URL hash sharing.
+     */
+    async function initApp() {
+      buildFairyLights();
+      buildSnowflakes();
+
+      const urlWishlists = readWishlistsFromUrl();
+      const localWishlists = readLocalStorageWishlists();
+      const initialMerged = { ...localWishlists, ...urlWishlists };
+      applyWishlistsState(initialMerged, Object.keys(urlWishlists).length > 0);
+
+      dom.participantSelect.addEventListener("change", () => {
+        loadParticipantIntoForm(dom.participantSelect.value, false);
+      });
+      dom.wishlistForm.addEventListener("submit", handleFormSubmit);
+      dom.clearWishlistBtn.addEventListener("click", handleClearWishlistClick);
+      dom.confirmClearBtn.addEventListener("click", handleConfirmClear);
+      dom.cancelClearBtn.addEventListener("click", hideClearPrompt);
+      dom.copyWhatsAppBtn.addEventListener("click", handleCopyForWhatsApp);
+      window.addEventListener("hashchange", () => {
+        if (storageMode !== "firestore") {
+          const fromHash = readWishlistsFromUrl();
+          applyWishlistsState({ ...readLocalStorageWishlists(), ...fromHash }, false);
+        }
+      });
+
+      activeAppId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+      const firebaseConfigRaw = typeof __firebase_config !== "undefined" ? __firebase_config : "";
+      const initialAuthToken = typeof __initial_auth_token !== "undefined" ? __initial_auth_token : "";
+
+      let parsedConfig = null;
+      if (firebaseConfigRaw) {
+        try {
+          const candidate = JSON.parse(firebaseConfigRaw);
+          if (candidate && typeof candidate === "object" && candidate.apiKey && candidate.projectId) {
+            parsedConfig = candidate;
+          }
+        } catch (err) {
+          console.warn("Invalid __firebase_config JSON, falling back to local + link mode:", err);
+        }
+      }
+
+      if (!parsedConfig) {
+        storageMode = "local";
+        dom.storageModeBanner.classList.remove("hidden");
+        setSyncState("local", "Local + Shareable Link mode (Firebase not configured)");
+        return;
+      }
+
+      try {
+        const app = initializeApp(parsedConfig);
+        db = getFirestore(app);
+        const auth = getAuth(app);
+
+        if (initialAuthToken) {
+          const cred = await signInWithCustomToken(auth, initialAuthToken);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) {
+          throw new Error("Authentication completed without a user session.");
+        }
+
+        storageMode = "firestore";
+        dom.storageModeBanner.classList.add("hidden");
+        subscribeToWishlists();
+      } catch (error) {
+        console.error("Failed to initialize Firebase, falling back to local + link mode:", error);
+        storageMode = "local";
+        dom.storageModeBanner.classList.remove("hidden");
+        setSyncState("local", "Local + Shareable Link mode");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
